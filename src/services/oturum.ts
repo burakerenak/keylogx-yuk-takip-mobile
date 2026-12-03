@@ -3,7 +3,7 @@ import { useAuthStore } from '../store/authStore';
 import { oturumuKapatAkisi } from '../utils/oturum';
 import { izinErtelemesiniSifirla } from './izinDenetimi';
 import notificationService from './notificationService';
-import { deleteUser } from './userService';
+import { hatirlananlariSil } from './userService';
 
 /**
  * Bildirim adresi yalniz giris yapmis kullaniciya (04.11.2026, #541).
@@ -30,7 +30,8 @@ export const bildirimAdresiniKaydet = async (_token?: string | null) => {
  */
 export const oturumuKapat = () => oturumuKapatAkisi({
     adresiSil: () => updateFirebaseToken({ token: '', application: 'MOBILE' }, true),
-    kullaniciyiSil: deleteUser,
+    // Hatirlanan oturum + kullanici adi / sifre silinir: otomatik giris durur (03.12.2026).
+    kullaniciyiSil: hatirlananlariSil,
     cikis: () => {
         izinErtelemesiniSifirla();
         useAuthStore.getState().signOut();

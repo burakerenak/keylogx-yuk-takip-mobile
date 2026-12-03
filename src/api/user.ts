@@ -2,10 +2,18 @@ import { api } from './client';
 import { ApiResponse } from '../types/api.types';
 import { GetMyProfileResponse, LoginRequest, LoginResponse, UpdateFirebaseTokenRequest, UpdateFirebaseTokenResponse } from '../types/user.types';
 
+/** Otomatik giriste sunucu yanitini en cok bu kadar bekle (ms). */
+export const OTOMATIK_GIRIS_SURESI = 15000;
+
+/**
+ * Giris. otomatik: "Beni hatirla" ile acilista yapilan giris (03.12.2026): hata penceresi gosterilmez
+ * (sonucu cagiran degerlendirir) ve sunucu 15 sn'de yanit vermezse baglanti hatasi sayilir.
+ */
 export const login = async (
-    body: LoginRequest
+    body: LoginRequest,
+    otomatik = false
 ): Promise<LoginResponse> => {
-    const res = await api.post<ApiResponse<LoginResponse>>('/User/Login', body);
+    const res = await api.post<ApiResponse<LoginResponse>>('/User/Login', body, otomatik ? { sessiz: true, timeout: OTOMATIK_GIRIS_SURESI } : undefined);
 
     return res.data.data; // 👈 burada type-safe
 };

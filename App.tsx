@@ -4,7 +4,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { useAuthStore } from './src/store/authStore';
 import { Alert, Platform, StatusBar } from 'react-native';
-import { getUser } from './src/services/userService';
+import { getUser, hatirlananlariSil, kimlikGetir, saveUser } from './src/services/userService';
+import { login } from './src/api/user';
+import { LoginResponse } from './src/types/user.types';
+import { otomatikGiris } from './src/utils/otomatikGiris';
 import LoadingOverlay from './src/components/LoadingOverlay';
 import notificationService from './src/services/notificationService';
 import { bildirimAdresiniKaydet } from './src/services/oturum';
@@ -27,11 +30,32 @@ export default function App() {
         const init = async () => {
             await notificationService.initialize();
 
-            const user = await getUser();
+            // "Beni hatirla" (03.12.2026): kayitli kullanici adi + sifreyle yeniden giris yapilir; 12 saatlik oturum
+            // anahtari dolmus olsa da kullanici dogrudan icerde acar.
+            const sonuc = await otomatikGiris<LoginResponse>({
+                kimlikGetir,
+                girisYap: (k) => login({ username: k.kullaniciAdi, password: k.sifre, application: 'MOBILE' }, true),
+                kimlikSil: hatirlananlariSil,
+            });
+
+            let user: LoginResponse | null = null;
+
+            if (sonuc.durum === 'basarili') {
+                user = sonuc.kullanici;
+                await saveUser(user).catch(() => undefined);
+            }
+            else if (sonuc.durum === 'reddedildi') {
+                // Sifre degismis ya da kullanici pasif: kayit silindi, giris ekrani acilir.
+                Alert.alert('Otomatik giriş yapılamadı', `${sonuc.mesaj ? sonuc.mesaj + '\n\n' : ''}Lütfen kullanıcı adı ve şifrenizle yeniden giriş yapın.`);
+            }
+            else {
+                // Kayit yok (eski surumden gelen oturum) ya da baglanti yok: telefondaki son oturumla acilir (eski davranis).
+                user = await getUser().catch(() => null);
+            }
 
             if (user) {
-                // "Beni hatirla": kayitli kullaniciyla otomatik oturum. Bildirim adresi bu kullaniciya yeniden kaydedilir
-                // (#541; cikista silinmis olabilir). Sessiz ve beklemeden: acilisi geciktirmez.
+                // Bildirim adresi bu kullaniciya yeniden kaydedilir (#541; cikista silinmis olabilir).
+                // Sessiz ve beklemeden: acilisi geciktirmez.
                 signIn(user);
                 bildirimAdresiniKaydet();
             }

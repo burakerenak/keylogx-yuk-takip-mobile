@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Linking, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useAuthStore } from '../store/authStore';
 import { login } from '../api/user';
 import AuthLayout from '../layouts/AuthLayout';
 import { theme } from '../theme/theme';
-import { deleteUser, saveUser } from '../services/userService';
+import { hatirlananlariSil, kimlikGetir, kimlikKaydet, saveUser } from '../services/userService';
 import { bildirimAdresiniKaydet } from '../services/oturum';
 import { Dugme, SifreGirdisi } from '../ui';
 import { SURUM_METNI } from '../surum';
@@ -14,8 +14,9 @@ const c = theme.colors;
 
 /**
  * Giris (4.3, 09.10.2026): Keylogx logosu (dokununca ebbedev.com), Beni hatirla, altta surum bilgisi.
- * Beni hatirla isaretliyse oturum telefonun guvenli deposuna yazilir ve uygulama yeniden acilinca giris sorulmaz;
- * isaretsizse oturum yalniz uygulama acikken surer.
+ * Beni hatirla isaretliyse oturum ile kullanici adi + sifre telefonun guvenli deposuna (Keychain / Keystore) yazilir;
+ * uygulama yeniden acilinca bu bilgiyle otomatik giris yapilir (03.12.2026, App.tsx). Isaretsiz giriste kayitli
+ * bilgi silinir; oturum yalniz uygulama acikken surer.
  */
 export default function LoginScreen() {
     const [username, setUsername] = useState('');
@@ -24,6 +25,18 @@ export default function LoginScreen() {
     const [bekliyor, setBekliyor] = useState(false);
 
     const signIn = useAuthStore((s) => s.signIn);
+
+    // Kayitli bilgi varsa alanlar dolu gelir (ornegin otomatik giris baglanti yuzunden yapilamadiysa).
+    useEffect(() => {
+        kimlikGetir().then((k) => {
+            if (!k)
+                return;
+
+            setUsername(k.kullaniciAdi);
+            setPassword(k.sifre);
+            setBeniHatirla(true);
+        }).catch(() => undefined);
+    }, []);
 
     const onLogin = async () => {
         if (!username.trim() || !password) {
@@ -35,10 +48,11 @@ export default function LoginScreen() {
 
             var loginResponse = await login({ username: username.trim(), password, application: 'MOBILE' });
 
+            // Guvenli depo yazilamasa da giris surer.
             if (beniHatirla)
-                await saveUser(loginResponse);
+                await Promise.allSettled([saveUser(loginResponse), kimlikKaydet({ kullaniciAdi: username.trim(), sifre: password })]);
             else
-                await deleteUser();
+                await hatirlananlariSil();
 
             signIn(loginResponse);
 
