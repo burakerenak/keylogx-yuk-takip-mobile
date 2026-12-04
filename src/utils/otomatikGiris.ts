@@ -6,12 +6,15 @@
  * giris ekranini gormez.
  *  - Sunucu girisi reddederse (sifre degismis, kullanici pasif): kayitli bilgi silinir, giris ekrani acilir.
  *  - Baglanti / sunucu hatasinda kayit korunur (bir sonraki acilista yeniden denenir).
+ *  - Cikis Yap (04.12.2026, Burak): kullanici adi + sifre korunur, giris ekraninda kutular dolu gelir ("Giris Yap"
+ *    ile girilir); yalniz acilistaki otomatik giris durur. Isaretli yeni giris otomatik girisi yeniden acar.
  */
 
 export type Kimlik = { kullaniciAdi: string; sifre: string };
 
 export type OtomatikGirisSonucu<U> =
     | { durum: 'kayitYok' }
+    | { durum: 'kapali' }
     | { durum: 'basarili'; kullanici: U }
     | { durum: 'reddedildi'; mesaj?: string }
     | { durum: 'baglantiYok' };
@@ -23,6 +26,8 @@ export type OtomatikGirisAdimlari<U> = {
     girisYap: (_kimlik: Kimlik) => Promise<U>
     /** Kayitli bilgiyi sil (yalniz sunucu reddedince). */
     kimlikSil: () => Promise<unknown>
+    /** Kullanici Cikis Yap dedi mi (kayit durur ama acilista otomatik giris yapilmaz)? */
+    otomatikKapali?: () => Promise<boolean>
 };
 
 /** Sunucu girisi kabul etmedi mi (isSuccess false ya da 401/403)? Ag hatasi, zaman asimi, 5xx red sayilmaz. */
@@ -40,6 +45,13 @@ export const otomatikGiris = async <U>(_adimlar: OtomatikGirisAdimlari<U>): Prom
 
     if (!kimlik || !kimlik.kullaniciAdi || !kimlik.sifre)
         return { durum: 'kayitYok' };
+
+    try {
+        if (_adimlar.otomatikKapali && await _adimlar.otomatikKapali())
+            return { durum: 'kapali' };
+    } catch {
+        // Okunamazsa eski davranis: otomatik giris denenir.
+    }
 
     try {
         const kullanici = await _adimlar.girisYap(kimlik);

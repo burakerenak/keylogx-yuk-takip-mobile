@@ -55,7 +55,37 @@ export const kimlikSil = async (): Promise<void> => {
     });
 };
 
+/** Sifre degisince hatirlanan sifre yenisiyle degistirilir (kayit yoksa bir sey yapilmaz). */
+export const kimlikSifresiniGuncelle = async (_yeniSifre: string): Promise<void> => {
+    const kimlik = await kimlikGetir();
+
+    if (kimlik)
+        await kimlikKaydet({ kullaniciAdi: kimlik.kullaniciAdi, sifre: _yeniSifre });
+};
+
+/**
+ * Cikis Yap isareti (04.12.2026, Burak): kullanici adi / sifre kalir (giris ekraninda kutular dolu), yalniz acilistaki
+ * otomatik giris durur. Isaret de guvenli depoda tutulur (ek paket gerekmesin).
+ */
+const OTOMATIK_KAPALI_KEY = 'otomatik-kapali';
+
+export const otomatikGirisiKapat = async (): Promise<void> => {
+    await Keychain.setInternetCredentials(OTOMATIK_KAPALI_KEY, 'kapali', '1');
+};
+
+export const otomatikGirisiAc = async (): Promise<void> => {
+    await Keychain.resetInternetCredentials({ server: OTOMATIK_KAPALI_KEY });
+};
+
+export const otomatikGirisKapaliMi = async (): Promise<boolean> =>
+    (await Keychain.getInternetCredentials(OTOMATIK_KAPALI_KEY)) !== false;
+
 /** Hatirlanan oturum + kullanici adi / sifre birlikte silinir: otomatik giris durur. Biri silinemese digeri yine silinir. */
 export const hatirlananlariSil = async (): Promise<void> => {
-    await Promise.allSettled([deleteUser(), kimlikSil()]);
+    await Promise.allSettled([deleteUser(), kimlikSil(), otomatikGirisiAc()]);
+};
+
+/** Cikis Yap: oturum silinir, kullanici adi / sifre kalir, acilista otomatik giris yapilmaz. */
+export const cikistaOturumuSil = async (): Promise<void> => {
+    await Promise.allSettled([deleteUser(), otomatikGirisiKapat()]);
 };

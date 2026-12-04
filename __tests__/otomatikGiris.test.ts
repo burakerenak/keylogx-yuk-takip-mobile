@@ -65,6 +65,23 @@ test('kayit silinemese de red sonucu doner', async () => {
     expect((await otomatikGiris(k.a)).durum).toBe('reddedildi');
 });
 
+test('Cikis Yap denmisse acilista giris yapilmaz, kayit silinmez (kutular dolu kalir)', async () => {
+    const k = adimlar(async () => 'kullanici');
+    const sonuc = await otomatikGiris({ ...k.a, otomatikKapali: async () => { k.sira.push('kapali?'); return true; } });
+    expect(sonuc).toEqual({ durum: 'kapali' });
+    expect(k.sira).toEqual(['getir', 'kapali?']);
+});
+
+test('isaretli yeni giristen sonra (isaret yok) otomatik giris yine calisir', async () => {
+    const k = adimlar(async () => 'kullanici');
+    expect(await otomatikGiris({ ...k.a, otomatikKapali: async () => false })).toEqual({ durum: 'basarili', kullanici: 'kullanici' });
+});
+
+test('cikis isareti okunamazsa eski davranis: otomatik giris denenir', async () => {
+    const k = adimlar(async () => 'kullanici');
+    expect((await otomatikGiris({ ...k.a, otomatikKapali: () => Promise.reject(new Error('keystore')) })).durum).toBe('basarili');
+});
+
 test('tekSeferlik: ayni anda gelen cagrilar tek islemi paylasir, bitince yeniden calisir', async () => {
     let sayac = 0;
     let bitir: (v: number) => void = () => undefined;

@@ -5,7 +5,7 @@ import { useAuthStore } from '../store/authStore';
 import { login } from '../api/user';
 import AuthLayout from '../layouts/AuthLayout';
 import { theme } from '../theme/theme';
-import { hatirlananlariSil, kimlikGetir, kimlikKaydet, saveUser } from '../services/userService';
+import { hatirlananlariSil, kimlikGetir, kimlikKaydet, otomatikGirisiAc, saveUser } from '../services/userService';
 import { bildirimAdresiniKaydet } from '../services/oturum';
 import { Dugme, SifreGirdisi } from '../ui';
 import { SURUM_METNI } from '../surum';
@@ -50,7 +50,7 @@ export default function LoginScreen() {
 
             // Guvenli depo yazilamasa da giris surer.
             if (beniHatirla)
-                await Promise.allSettled([saveUser(loginResponse), kimlikKaydet({ kullaniciAdi: username.trim(), sifre: password })]);
+                await Promise.allSettled([saveUser(loginResponse), kimlikKaydet({ kullaniciAdi: username.trim(), sifre: password }), otomatikGirisiAc()]);
             else
                 await hatirlananlariSil();
 

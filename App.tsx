@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { useAuthStore } from './src/store/authStore';
 import { Alert, Platform, StatusBar } from 'react-native';
-import { getUser, hatirlananlariSil, kimlikGetir, saveUser } from './src/services/userService';
+import { getUser, hatirlananlariSil, kimlikGetir, otomatikGirisKapaliMi, saveUser } from './src/services/userService';
 import { login } from './src/api/user';
 import { LoginResponse } from './src/types/user.types';
 import { otomatikGiris } from './src/utils/otomatikGiris';
@@ -36,11 +36,16 @@ export default function App() {
                 kimlikGetir,
                 girisYap: (k) => login({ username: k.kullaniciAdi, password: k.sifre, application: 'MOBILE' }, true),
                 kimlikSil: hatirlananlariSil,
+                // Cikis Yap denmisse acilista girilmez; giris ekrani kutular dolu acilir (04.12.2026).
+                otomatikKapali: otomatikGirisKapaliMi,
             });
 
             let user: LoginResponse | null = null;
 
-            if (sonuc.durum === 'basarili') {
+            if (sonuc.durum === 'kapali') {
+                // Cikis yapilmis: oturum yok, giris ekrani.
+            }
+            else if (sonuc.durum === 'basarili') {
                 user = sonuc.kullanici;
                 await saveUser(user).catch(() => undefined);
             }
