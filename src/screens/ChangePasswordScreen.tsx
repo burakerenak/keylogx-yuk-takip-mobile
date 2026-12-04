@@ -7,6 +7,7 @@ import { theme } from '../theme/theme';
 import { AppStackParamList } from '../navigation/types';
 import { changeMyPassword } from '../api/user';
 import { oturumuKapat } from '../services/oturum';
+import { kimlikSifresiniGuncelle } from '../services/userService';
 import { Dugme, EkranBaslik, SifreGirdisi, Yazi } from '../ui';
 
 const c = theme.colors;
@@ -40,7 +41,8 @@ export default function ChangePasswordScreen() {
 
             Alert.alert('Şifreniz değişti', mesaj, [{
                 // #541: bildirim adresi silinir (sunucu oturumu dusurduyse istek sessizce gecer), sonra cikis.
-                text: 'Giriş ekranına git', onPress: () => { oturumuKapat(); }
+                // Beni hatirla kaydi varsa sifre yenisiyle degisir: giris ekraninda kutular yeni sifreyle dolu gelir.
+                text: 'Giriş ekranına git', onPress: () => { kimlikSifresiniGuncelle(yeni).catch(() => undefined).finally(() => { oturumuKapat(); }); }
             }], { cancelable: false });
         } catch {
             // Hata mesajini (ör. "Mevcut şifreniz yanlış.") baglanti katmani gosterir.
