@@ -11,7 +11,13 @@ import { MesaiPoSatiri, MesaiTalebiDepo, MesaiTalebiItem } from '../types/mesai.
 export const KART_ADLARI: Record<string, string> = {
     Gorevlerim: 'Görevlerim',
     MesaiPlanlama: 'Mesai Planlama',
+    /** Bakim Onarim Faz 5A (13.12.2026): surucu kaydi ya da gorevinde Arac yetkisi olana gelir; mesaiye bagli degil. */
+    ArizaBildir: 'Arıza Bildir',
+    AracKontrolu: 'Araç Kontrolü',
 };
+
+/** Mesai kapaliyken de gorunen kartlar: "… mesainiz başlayınca açılır." ipucunda sayilmaz. */
+const MESAIDEN_BAGIMSIZ = ['MesaiPlanlama', 'ArizaBildir', 'AracKontrolu'];
 
 export type AnaSayfaKartlari = {
     gorevlerim: boolean
@@ -58,8 +64,8 @@ export const anaSayfaKartlari = (p: {
     const planlama = yetkili.includes('MesaiPlanlama');
 
     if (!p.acikKayitVar) {
-        // Mesai Planlama mesaiye bagli degil; ipucu yalniz mesaiyle acilan kartlari sayar.
-        const bekleyen = yetkili.filter(k => k !== 'MesaiPlanlama');
+        // Mesai Planlama (ve Faz 5A ariza / kontrol kartlari) mesaiye bagli degil; ipucu yalniz mesaiyle acilan kartlari sayar.
+        const bekleyen = yetkili.filter(k => !MESAIDEN_BAGIMSIZ.includes(k));
         return {
             gorevlerim: false,
             mesaiPlanlama: planlama,
@@ -68,6 +74,20 @@ export const anaSayfaKartlari = (p: {
     }
 
     return { gorevlerim: yetkili.includes('Gorevlerim'), mesaiPlanlama: planlama, ipucu: null };
+};
+
+/**
+ * Bakim Onarim Faz 5A (13.12.2026) kartlari: "Arıza Bildir" ve "Araç Kontrolü" (sozlesme 4, Mesai/Durum.kartlar).
+ * - Sunucu kartlari gonderdiyse yalniz listede olan kart gorunur (rol bazli; kartlar acik mesaiye bagli degil).
+ *   Listede yoksa (gorevinde Arac yetkisi kaldirilan personel) kart gorunmez.
+ * - kartlar alani hic gelmezse (Mesai/Durum okunamadi: baglanti yok, ya da eski sunucu) mevcut Gorevlerim karti gibi
+ *   surucu kaydi olan kullanicida gorunur; cevrimdisi surucu ariza bildirimini taslak olarak yazabilsin.
+ */
+export const bakimKartlari = (p: { kartlar: string[] | null | undefined, surucu: boolean }): { arizaBildir: boolean, aracKontrolu: boolean } => {
+    if (p.kartlar === undefined || p.kartlar === null)
+        return { arizaBildir: p.surucu, aracKontrolu: p.surucu };
+
+    return { arizaBildir: p.kartlar.includes('ArizaBildir'), aracKontrolu: p.kartlar.includes('AracKontrolu') };
 };
 
 // ---------------------------------------------------------------- Para

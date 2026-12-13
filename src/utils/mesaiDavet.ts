@@ -41,7 +41,8 @@ export type BildirimHedefi =
     | { ekran: 'IzinOnaylari', parametre: {} }
     | { ekran: 'Sohbet', parametre: { konusmaId: string } }
     | { ekran: 'Mesajlar', parametre: {} }
-    | { ekran: 'MesaiGecmisiGun', parametre: { yil: number, ay: number, donemAdi: string, yalnizEksik?: boolean } };
+    | { ekran: 'MesaiGecmisiGun', parametre: { yil: number, ay: number, donemAdi: string, yalnizEksik?: boolean } }
+    | { ekran: 'ArizaBildirimlerim', parametre: { arizaBildirimiId?: string } };
 
 /** Bildirim verisinden acilacak ekran; iptal ve mesai hatirlatmada ekran acilmaz (uygulama acilir). */
 export const bildirimHedefi = (veri: Record<string, unknown> | undefined | null): BildirimHedefi | undefined => {
@@ -72,6 +73,12 @@ export const bildirimHedefi = (veri: Record<string, unknown> | undefined | null)
         // 4.15 Eksik Mesai (21.11.2026): Mesai Gecmisim'in o ayi, yalniz eksik kayitlar.
         case 'eksik_mesai':
             return eksikMesaiHedefi(veri);
+        // Bakim Onarim Faz 5A (13.12.2026): ariza bildirimi durum bildirimi -> Bildirimlerim, kaydin ayrintisi acilir.
+        case 'ariza_bildirimi':
+            return {
+                ekran: 'ArizaBildirimlerim',
+                parametre: typeof veri?.arizaBildirimiId === 'string' && veri.arizaBildirimiId ? { arizaBildirimiId: veri.arizaBildirimiId } : {},
+            };
         default:
             return undefined;
     }

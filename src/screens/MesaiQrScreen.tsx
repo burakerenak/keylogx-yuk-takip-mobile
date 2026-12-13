@@ -6,7 +6,7 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { Camera } from 'react-native-vision-camera';
 import { Barcode, TargetBarcodeFormat, useBarcodeScannerOutput } from 'react-native-vision-camera-barcode-scanner';
 import { PERMISSIONS, RESULTS, check, request } from 'react-native-permissions';
-import { Boxes, CameraOff, Info, Package, Truck } from 'lucide-react-native';
+import { Boxes, CameraOff, ClipboardCheck, Info, Package, Truck } from 'lucide-react-native';
 import { AppStackParamList } from '../navigation/types';
 import { theme } from '../theme/theme';
 import { BilgiSatiri, Dugme, EkranBaslik, Etiket, Kart, Yazi } from '../ui';
@@ -16,7 +16,7 @@ import { anlikKonum } from '../utils/konum';
 import { konumAcikMi, konumAyarlariniAc, oneGelince } from '../utils/cihaz';
 import { saatte, sureMetni } from '../utils/mesai';
 import { kullaniciTuru } from '../utils/kullanici';
-import { adlariBirlestir, anaSayfaKartlari, isTipiBuyuk, isTipiRengi, KART_ADLARI } from '../utils/mesaiPlanlama';
+import { adlariBirlestir, anaSayfaKartlari, bakimKartlari, isTipiBuyuk, isTipiRengi, KART_ADLARI } from '../utils/mesaiPlanlama';
 
 const c = theme.colors;
 
@@ -34,7 +34,8 @@ type Mod =
     | { tur: 'kamera' }
     | { tur: 'isTipi', qrMetni: string, lat: number, lon: number, dogruluk: number, noktaAdi: string }
     /** acilanKartlar: GIRIS / DEGISTI sonrasi Mesai/Durum'dan; "Görevlerim açıldı" satiri (eski sunucuda undefined). */
-    | { tur: 'sonuc', yanit: OkutSonucu, acilanKartlar?: string[] };
+    /** Bakim Onarim Faz 5A: arac QR'i okutulup kart yetkisi varsa (aracKontrolu) ayni QR ile "Araç Kontrolü" dugmesi. */
+    | { tur: 'sonuc', yanit: OkutSonucu, acilanKartlar?: string[], qrMetni?: string, aracKontrolu?: boolean };
 
 type OkutSonucu = Exclude<MesaiOkutResponse, { islem: 'IS_TIPI_GEREKLI' }>;
 
@@ -151,7 +152,9 @@ export default function MesaiQrScreen() {
             const adlar = [karar.gorevlerim && surucu ? KART_ADLARI.Gorevlerim : null]
                 .filter(Boolean) as string[];
 
-            setMod(onceki => (onceki.tur === 'sonuc' && onceki.yanit === _yanit ? { ...onceki, acilanKartlar: adlar } : onceki));
+            const aracKontrolu = bakimKartlari({ kartlar: durum.kartlar, surucu }).aracKontrolu;
+
+            setMod(onceki => (onceki.tur === 'sonuc' && onceki.yanit === _yanit ? { ...onceki, acilanKartlar: adlar, aracKontrolu } : onceki));
         } catch {
             // Sessiz istek.
         }
@@ -171,7 +174,7 @@ export default function MesaiQrScreen() {
             }
 
             if (yanit?.islem === 'GIRIS' || yanit?.islem === 'CIKIS' || yanit?.islem === 'DEGISTI') {
-                setMod({ tur: 'sonuc', yanit });
+                setMod({ tur: 'sonuc', yanit, qrMetni: _qrMetni });
                 setAsama('tarama');
 
                 if (yanit.islem !== 'CIKIS')
@@ -387,6 +390,14 @@ export default function MesaiQrScreen() {
         </ScrollView>
     );
 
+    /** Bakim Onarim Faz 5A: arac QR'iyla mesai acildiysa ayni QR ile kontrol listesi (istege bagli, akisi engellemez). */
+    const aracKontroluDugmesi = (_m: Extract<Mod, { tur: 'sonuc' }>, _arac: boolean) => (
+        _arac && _m.aracKontrolu && _m.qrMetni
+            ? <Dugme metin="Araç Kontrolü" tur="cizgili" ikon={<ClipboardCheck size={22} color={c.ink} />}
+                onPress={() => navigation.navigate('AracKontrolu', { qrMetni: _m.qrMetni, okumaZamani: Date.now() })} style={{ marginTop: 4 }} />
+            : null
+    );
+
     const sonucEkrani = (_m: Extract<Mod, { tur: 'sonuc' }>) => {
         const { islem, kayit } = _m.yanit;
         // Faz 2 kapatilanKayit; eski sunucu yalniz kapatilanDepoKaydi gonderir (ikisi ayni deger).
@@ -420,6 +431,7 @@ export default function MesaiQrScreen() {
 
                     <Yazi tur="kucuk" style={{ textAlign: 'center' }}>Mesai bitince aynı QR kodunu tekrar okutun.</Yazi>
 
+                    {aracKontroluDugmesi(_m, aracMi(kayit))}
                     <Dugme metin="Tamam" tur="turkuaz" onPress={() => navigation.navigate('Home')} style={{ marginTop: 4 }} />
                 </ScrollView>
             );
@@ -463,6 +475,7 @@ export default function MesaiQrScreen() {
                         : null
                 }
 
+                {giris ? aracKontroluDugmesi(_m, arac) : null}
                 <Dugme metin="Tamam" tur="turkuaz" onPress={() => navigation.navigate('Home')} style={{ marginTop: 4 }} />
             </ScrollView>
         );

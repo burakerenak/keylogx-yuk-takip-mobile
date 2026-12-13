@@ -1,4 +1,5 @@
 import { GetAmbarByIdResponse, GetAmbarByIdResponseAmbarProduct } from "../types/ambar.types";
+import { ArizaOnerisi, SurucuArac } from "../types/bakim.types";
 
 export type AppStackParamList = {
     /** 4.3: Ana sayfa (Mesai Baslangici + Gorevlerim). */
@@ -55,6 +56,26 @@ export type AppStackParamList = {
     YeniSohbet: undefined,
     /** #542: eksik izinler (konum, konum servisi, bildirim, kamera); oturum acilinca eksik varsa kendiliginden acilir. */
     Izinler: undefined,
+    /**
+     * Bakim Onarim Faz 5A: Arıza Bildir formu.
+     * arac / qrMetni / okumaZamani: Araç QR ekranindan donus (arac null = cevrimdisi okunan QR, sunucuda dogrulanir).
+     * oneri: Araç Kontrolü sonrasi "Arıza bildirimi oluştur" (kategori + aciklama dolu acilir).
+     * taslakAnahtari: Bildirimlerim'de bekleyen / gonderilemeyen taslagi duzeltme (ayni istemci anahtari).
+     */
+    ArizaBildir: {
+        arac?: SurucuArac | null
+        qrMetni?: string
+        okumaZamani?: number
+        oneri?: ArizaOnerisi & { plaka?: string | null }
+        taslakAnahtari?: string
+    } | undefined,
+    /** Bakim Onarim Faz 5A: surucunun ariza bildirimleri + bekleyen taslaklar; bildirimden arizaBildirimiId ile acilir. */
+    ArizaBildirimlerim: { arizaBildirimiId?: string } | undefined,
+    ArizaBildirimDetay: { arizaBildirimiId: string },
+    /** Bakim Onarim Faz 5A: arac kontrol listesi (parametresiz: onerilen arac; QR ekranindan qrMetni ile). */
+    AracKontrolu: { qrMetni?: string, vehicleId?: string, okumaZamani?: number } | undefined,
+    /** Bakim Onarim Faz 5A: arac QR'i okutma (Arıza Bildir araci / Araç Kontrolü girisi). */
+    AracQr: { amac: 'ariza' | 'kontrol' },
     UpdateProduct: {
         ambar: GetAmbarByIdResponse
         ambarProduct: GetAmbarByIdResponseAmbarProduct
