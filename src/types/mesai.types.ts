@@ -53,7 +53,7 @@ export interface BugunCalismaSaati {
 }
 
 /** 4.6: Durum.kartlar degerleri. Bilinmeyen deger gelirse yok sayilir. */
-export type MobilKart = 'Gorevlerim' | 'MesaiPlanlama' | 'Vardiyam' | 'IzinOnay';
+export type MobilKart = 'Gorevlerim' | 'MesaiPlanlama' | 'Vardiyam' | 'IzinOnay' | 'ArizaBildir' | 'AracKontrolu';
 
 export interface MesaiDurumResponse {
     /** Kullanici personele bagliysa dolu. */

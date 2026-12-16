@@ -26,6 +26,12 @@ import MesajlarScreen from '../screens/MesajlarScreen';
 import SohbetScreen from '../screens/SohbetScreen';
 import YeniSohbetScreen from '../screens/YeniSohbetScreen';
 import { mesajlasmayiBaslat, mesajlasmayiDurdur } from '../services/mesajYoneticisi';
+import ArizaBildirScreen from '../screens/ArizaBildirScreen';
+import ArizaBildirimlerimScreen from '../screens/ArizaBildirimlerimScreen';
+import ArizaBildirimDetayScreen from '../screens/ArizaBildirimDetayScreen';
+import AracKontroluScreen from '../screens/AracKontroluScreen';
+import AracQrScreen from '../screens/AracQrScreen';
+import { taslakGondericiyiBaslat } from '../services/bakimTaslakDeposu';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
 
@@ -34,6 +40,8 @@ export const AppNavigator = () => {
     useEffect(() => { eksikIzinVarsaAc(); }, []);
     // 4.14 (#615): mesajlasma oturum boyunca (yetki varsa anlik baglanti + rozet); cikista kapanir.
     useEffect(() => { mesajlasmayiBaslat(); return () => mesajlasmayiDurdur(); }, []);
+    // Bakim Onarim Faz 5A: telefonda bekleyen ariza bildirimi / kontrol listesi taslaklari oturum boyunca gonderilir.
+    useEffect(() => taslakGondericiyiBaslat(), []);
 
     return (
         <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -60,6 +68,11 @@ export const AppNavigator = () => {
             <Stack.Screen name="Mesajlar" component={MesajlarScreen} />
             <Stack.Screen name="Sohbet" component={SohbetScreen} />
             <Stack.Screen name="YeniSohbet" component={YeniSohbetScreen} />
+            <Stack.Screen name="ArizaBildir" component={ArizaBildirScreen} />
+            <Stack.Screen name="ArizaBildirimlerim" component={ArizaBildirimlerimScreen} />
+            <Stack.Screen name="ArizaBildirimDetay" component={ArizaBildirimDetayScreen} />
+            <Stack.Screen name="AracKontrolu" component={AracKontroluScreen} />
+            <Stack.Screen name="AracQr" component={AracQrScreen} />
         </Stack.Navigator>
     );
 };

@@ -3,7 +3,7 @@ import { Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { CalendarCheck, CalendarClock, Clock, QrCode, Truck } from 'lucide-react-native';
+import { CalendarCheck, CalendarClock, ClipboardCheck, Clock, QrCode, Truck, Wrench } from 'lucide-react-native';
 import { useAuthStore } from '../store/authStore';
 import { useMesaiKartStore } from '../store/mesaiKartStore';
 import { theme } from '../theme/theme';
@@ -20,7 +20,9 @@ import { rozetMetni } from '../utils/istek';
 import { seferDurumu } from '../utils/sefer';
 import { useKullaniciTuru } from '../utils/kullanici';
 import { saattenBeri, sayacMetni, sunucuZamaniCoz } from '../utils/mesai';
-import { anaSayfaKartlari, gunOzeti, gunOzetiMetni, isoTarih, isTipiBuyuk, isTipiRengi } from '../utils/mesaiPlanlama';
+import { anaSayfaKartlari, bakimKartlari, gunOzeti, gunOzetiMetni, isoTarih, isTipiBuyuk, isTipiRengi } from '../utils/mesaiPlanlama';
+import { useBakimTaslakStore } from '../services/bakimTaslakDeposu';
+import { kullanicininTaslaklari } from '../utils/bakimTaslak';
 
 const c = theme.colors;
 
@@ -164,6 +166,12 @@ export default function HomeScreen() {
 
     const karar = anaSayfaKartlari({ kartlar: mesai?.kartlar, acikKayitVar: !!acikKayit, surucu, personel });
     const gorevlerimGoster = karar.gorevlerim && surucu;
+    // Bakim Onarim Faz 5A: Arıza Bildir / Araç Kontrolü kartlari (mesaiye bagli degil); bekleyen taslak sayisi alt satirda.
+    const bakim = bakimKartlari({ kartlar: mesai?.kartlar, surucu });
+    const tumTaslaklar = useBakimTaslakStore((s) => s.taslaklar);
+    const taslaklar = kullanicininTaslaklari(tumTaslaklar, user?.id);
+    const bekleyenAriza = taslaklar.filter(x => x.tur === 'ariza').length;
+    const bekleyenKontrol = taslaklar.filter(x => x.tur === 'kontrol').length;
 
     // Alt menudeki Gorevlerim sekmesi de ayni karara uyar (21.10.2026); durum okunmadan once eski davranis kalir.
     const setGorevlerimSekmesi = useMesaiKartStore((s) => s.setGorevlerim);
@@ -301,6 +309,38 @@ export default function HomeScreen() {
                                 <View style={{ gap: 4 }}>
                                     <Text style={s.kartBaslik}>Mesai Planlama</Text>
                                     <Text style={[s.kartAlt, { color: '#E9E3FF' }]}>{gunOzetiMetni(planOzeti)}</Text>
+                                </View>
+                            </TouchableOpacity>
+                        )
+                        : null
+                }
+
+                {
+                    bakim.arizaBildir
+                        ? (
+                            <TouchableOpacity activeOpacity={0.88} onPress={() => navigation.navigate('ArizaBildir', undefined)} style={[s.buyukKart, { backgroundColor: '#C2410C' }]} accessibilityRole="button">
+                                <View style={s.ikonKutu}><Wrench size={28} color={c.white} /></View>
+                                <View style={{ gap: 4 }}>
+                                    <Text style={s.kartBaslik}>Arıza Bildir</Text>
+                                    <Text style={[s.kartAlt, { color: '#FFEDD5' }]}>
+                                        {bekleyenAriza ? `${bekleyenAriza} bildirim gönderilmeyi bekliyor` : 'Araçtaki arızayı fotoğrafla bildirin'}
+                                    </Text>
+                                </View>
+                            </TouchableOpacity>
+                        )
+                        : null
+                }
+
+                {
+                    bakim.aracKontrolu
+                        ? (
+                            <TouchableOpacity activeOpacity={0.88} onPress={() => navigation.navigate('AracKontrolu', undefined)} style={[s.buyukKart, { backgroundColor: c.greenDark }]} accessibilityRole="button">
+                                <View style={s.ikonKutu}><ClipboardCheck size={28} color={c.white} /></View>
+                                <View style={{ gap: 4 }}>
+                                    <Text style={s.kartBaslik}>Araç Kontrolü</Text>
+                                    <Text style={[s.kartAlt, { color: '#DCFCE7' }]}>
+                                        {bekleyenKontrol ? `${bekleyenKontrol} kontrol listesi gönderilmeyi bekliyor` : 'Aracın kontrol listesini doldurun'}
+                                    </Text>
                                 </View>
                             </TouchableOpacity>
                         )
